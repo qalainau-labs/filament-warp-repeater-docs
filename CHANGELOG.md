@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.3] - 2026-11-30
+
+### Fixed
+
+- With Filament 5.12.1, a `warpFormula()` field on a `TextInput` without `numeric()` (like `TextInput::make('amount_with_tax')->warpFormula('round(amount * 1.1, 0)')` in the README) could not be saved: the form stopped with "The … field must be a string." Formula fields are now numeric fields, so the calculated number is accepted. They still look the same (a read-only text input).
+- With Filament 5.12.1, every row of the grid got its own copy of the row buttons (move, delete, clone), so a page with 50 rows sent 50 copies instead of 3 and became heavier. The buttons pointed (`aria-describedby`) at per-row descriptions that Filament draws under its own rows, which the Warp grid does not have; Warp now leaves that reference out.
+- `whenIdle()` (the browser test API) could resolve before the request of a `live(onBlur)` field had started: after pressing Tab, Livewire starts sending 40 to 55 ms later, and `whenIdle()` only waited two quiet frames (about 33 ms), so the README example (type a quantity, press Tab, `whenIdle()`, read the amount) could read the old amount. `whenIdle()` now also waits 150 ms after the last key press, input, click or focus change.
+
 ## [1.11.2] - 2026-11-28
 
 ### Fixed
