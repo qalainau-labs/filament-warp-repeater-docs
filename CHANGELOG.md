@@ -5,6 +5,14 @@ All notable changes to `qalainau/filament-warp-repeater` will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [1.11.5] - 2026-11-30
+
+### Fixed
+
+- **`cellPoint()` returned a point under the input on rows made taller by a validation error.** The browser-test API gave the middle of the cell, and when a validation message under the input made the row taller (37px → 105px), that point was on the message. Clicking it did not focus the input, so a browser test could not type into the field. On rows that are real DOM (a row with an error, the row being edited), `x` and `y` are now the middle of the input. `left`, `top`, `width` and `height` are still the cell's.
+
 ## [1.11.4] - 2026-11-30
 
 ### Changed
