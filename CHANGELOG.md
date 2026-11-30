@@ -5,7 +5,11 @@ All notable changes to `qalainau/filament-warp-repeater` will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.11.4] - 2026-11-30
+
+### Changed
+
+- **Screen readers now say which line a row button belongs to**: the drag handle, delete, clone and row action buttons are described as “Line 2 of 5” (in all 10 languages), like the row buttons of Filament's own Repeater since 5.12.1. The number stays up to date when you add, delete, move or undo lines. Nothing changes on screen.
 
 ## [1.11.3] - 2026-11-30
 
