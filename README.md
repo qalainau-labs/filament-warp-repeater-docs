@@ -41,6 +41,8 @@ On an order form with a `relationship()` repeater, a searchable select, a JavaSc
 
 - **Bulk actions** — select lines to delete, duplicate, or set a column value in one server action.
 
+- **Locked lines** — `->warpLockRows(fn (array $item) => $item['shipped'])` keeps shipped or confirmed lines from being edited, deleted or moved, checked on the server too.
+
 - **Drop-in**: one method on the repeater you already have. Same schema, same `TableColumn` headers, same validation, actions and saving, including `relationship()` repeaters and `orderColumn()`.
 - **Looks exactly like the native repeater.** The canvas draws what Filament renders: each field is rendered by Filament, measured in a hidden table with the same markup and CSS, and drawn from that. Compared pixel by pixel with the native repeater, in light and dark mode, on Chrome, Firefox and Safari.
 - **Behaves like the native repeater**, because the rows you interact with are the native fields:
@@ -501,6 +503,52 @@ protected function afterSave(): void
 ```
 
 Computing the total in a hidden field of the form is not enough: deleting a line runs only the repeater's hooks, and the value comes from the browser.
+
+## Locked lines
+
+Keep some lines fixed while the rest of the form stays editable, for example the order lines that have already
+shipped. Filament's own repeater can only disable the whole repeater.
+
+```php
+Repeater::make('lines')
+    ->relationship()
+    ->table([...])
+    ->schema([...])
+    ->warp()
+    ->warpLockRows(fn (array $item): bool => (bool) $item['shipped']);
+```
+
+The argument is `?Closure`. It receives the line's state as `$item` and its key as `$key`, plus Filament's usual
+injections such as `$record` (the record the form edits). Return `true` to lock the line. `null` removes the lock.
+It is off by default; without it nothing changes, in the HTML or in the Livewire snapshot.
+
+On screen, a locked line is drawn faded and its tooltip says it can't be changed. You can't type in it, delete it,
+drag it, select it for bulk actions or rename its section. Pasting, fill down (Ctrl/Cmd+D, the fill handle) and
+import skip it: the pasted line meant for it is dropped, not moved to the next line. Undo and redo leave it as it is.
+You can still select its cells and copy them, and search, sort and filter it.
+
+**The lock is enforced on the server, not only in the browser.** Whatever the browser sends (a field update, the
+whole repeater state, Filament's `delete`, `moveUp`, `moveDown` and `reorder` actions, or the Warp paste, bulk,
+undo and section actions), a locked line keeps the values it had when the form was filled, is not removed, and keeps
+its line number when lines are reordered. The values are restored before every Livewire method runs, so `save()`
+always receives them.
+
+Things to know:
+
+- **Which lines are locked is decided when the form is filled** (opening the page, or calling `$this->form->fill()`),
+  from the values at that moment. Changing `shipped` in the browser can't unlock a line. A line that becomes shipped
+  later is locked the next time the form is filled. With `relationship()`, Filament reloads the lines from the
+  database when the form is saved, so a line saved as shipped is locked right after the save. If you change the
+  records elsewhere (in an action, for example), fill the form again to lock them right away.
+- The values and the list of locked lines are kept in the component's Livewire snapshot (the signed `memo`), so the
+  browser can't change them. They are the same values the browser already has.
+- When you reorder unlocked lines, they can't move across a locked line, because that would change the locked line's
+  number. Adding and removing lines above a locked line still shifts its number, and with `orderColumn()` its sort
+  value is saved as usual.
+- Duplicating a locked line (with `cloneable()`) makes an unlocked copy.
+- The faded drawing and the blocked inputs are part of the Warp table layout. When the repeater falls back to Filament's own layout (see Automatic fallback), the fields look editable, but the server still restores the locked lines.
+- Locking is about the lines. Fields outside the repeater, and permissions to edit the record at all, are still up
+  to your form and policies.
 
 ## Bulk actions
 

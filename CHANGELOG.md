@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-03
+
+### Added
+
+- **Locked lines**: `->warpLockRows(fn (array $item): bool => $item['shipped'])` keeps some lines fixed, for example order lines that have already shipped. A locked line is drawn faded and can't be edited, deleted, dragged, selected for bulk actions, pasted into or filled down. The server enforces it too: whatever the browser sends (field updates, the whole state, Filament's delete and reorder actions, Warp's paste, bulk, undo and section actions), a locked line keeps the values it had when the form was filled, stays in the list and keeps its line number on reorder. Which lines are locked is decided from the values when the form is filled, so the browser can't unlock a line. Off by default; without it the HTML and the Livewire snapshot are unchanged.
+
 ## [1.12.0] - 2026-12-01
 
 ### Added
