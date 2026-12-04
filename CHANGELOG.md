@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-04
+
+### Changed
+
+- Locked lines (`warpLockRows()`) no longer draw a Select's clear (×) buttons, including the × on multi-select badges, and fade the ▼ and checked checkboxes like the rest of the line, so nothing on a locked line looks clickable.
+
 ## [1.13.0] - 2026-12-03
 
 ### Added
