@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-05
+
+### Added
+
+- **Choosing columns**: `warpColumnToggle()` adds a browser-persisted column manager, with visible-column navigation, paste, fill and search and automatic reveal of validation errors.
+- **Resizing columns**: `warpResizableColumns()` adds draggable, keyboard-accessible column widths with browser persistence and double-click / Home reset.
+- **Conditional colors**: `warpColor()` and `warpRowColor()` highlight cells and rows from numeric expressions immediately while typing, with the same conditions in PHP, detail pages, printing and dark mode.
+- **Detail pages**: `WarpRepeaterEntry::make('lines')->repeater(fn (Schema $schema) => OrderForm::linesRepeater($schema))` shows the lines of the edit page's repeater as a read-only table on a view page, drawn on a canvas, with the same columns, search, sorting, filters, summary row, line numbers and frozen columns. An order with 1,000 lines opens in about 0.9 s instead of 4.0 s with `RepeatableEntry`. Printing, emails and `->warp(false)` use a plain HTML table.
+- `php artisan warp:doctor` checks the installed Warp plugins in one go without changing anything: versions, the Filament and Livewire minimums, assets that were not published with `php artisan filament:assets`, migrations that have not run, saved rows without a tenant, and the queue. `php artisan about` shows a short "Warp" section. With several Warp plugins installed there is still one command and one section.
+- Smooth scrolling stops when the device asks for reduced motion, and focus rings and selected states stay visible with Windows high contrast (forced colors) and the increase contrast setting: they are drawn with lines instead of colors and shadows only. Nothing changes for other users.
+
+### Fixed
+
+- **Export**: the export menu (Excel, CSV) closed by itself when any Livewire request finished while it was open, for example a `live()` field, the database notifications check or another plugin's request, so the format buttons disappeared before they could be clicked. The menu now stays open, and the focused button keeps focus, until a format is chosen or the menu is closed.
+- **Import**: files exported by other systems with a title or export date above the header row now import. CSV files whose first line has no delimiter were read as a single column, and the first row was always taken as the header, so these files stopped with "No matching column". The header is now the row among the first 20 non-empty rows that matches the most repeater columns.
+
 ## [1.13.1] - 2026-12-04
 
 ### Changed

@@ -35,6 +35,8 @@ On an order form with a `relationship()` repeater, a searchable select, a JavaSc
 
 ## Features
 
+- **Conditional colors**: `warpColor()` and `warpRowColor()` highlight cells and lines from numeric conditions immediately while typing.
+
 - Sections with editable headings and per-section subtotals, using a single text column on each line.
 
 - Import CSV / TSV / Excel files and export all lines as CSV or Excel.
@@ -64,9 +66,12 @@ On an order form with a `relationship()` repeater, a searchable select, a JavaSc
 - **Sorting and filters**: `->warpSorting()` and `->warpFilters()` add a button to each column header to sort the lines and filter them by value, like a spreadsheet. Only what you see changes: the saved order and the hidden lines stay as they are.
 - **Line numbers**: `->warpRowNumbers()` numbers the lines in a first column, so "line 214" in a validation message or a phone call is easy to find.
 - **Fixed height**: `->warpHeight(480)` scrolls the lines inside the repeater, so the header, the summary row and the fields after the repeater stay in place.
+- **Choosing columns**: `->warpColumnToggle()` lets each user show or hide columns in their browser.
+- **Resizing columns**: `->warpResizableColumns()` lets each user drag column boundaries and remember their widths.
 - **Wide tables with frozen columns**: `->warpTableWidth(1800)->warpFrozenColumns(1)` scrolls tables with many columns horizontally while the first columns stay in view.
 - **Theme aware**: colors, fonts, spacing and icons come from Filament's CSS, so custom themes and dark mode work without configuration.
 - **Browser tests**: a small JavaScript API finds a field on the canvas to click (`cellPoint()`), reads the lines as shown (`rows()`) and waits until requests and drawing are done (`whenIdle()`), for Playwright and other browser tests.
+- **Detail pages**: `WarpRepeaterEntry::make('lines')->repeater(...)` shows the same columns as a read-only table on a view page, with search, sorting, filters and summaries. 1,000 lines open in under a second, about four times faster than `RepeatableEntry`.
 - **Automatic fallback**: layouts other than `table()` and empty repeaters render the regular Filament repeater with no change on your side.
 
 ## Screenshots
@@ -267,6 +272,33 @@ Repeater::make('lines')
 - The column widths of the grid are computed from the content, the same way as in the regular layout.
 
 Multi-level rows are a Warp Repeater layout. When Warp Repeater is disabled, when it falls back to the native repeater, and in narrow containers where Filament stacks each item as a card, the items are shown in the regular layout.
+
+## Conditional colors
+
+Spot negative margins or quantities above stock in quotes and orders, like conditional formatting in a spreadsheet. Colors update while typing, without a server request, including conditions on calculated fields.
+
+```php
+TextInput::make('margin')
+    ->warpFormula('(price - cost) * quantity')
+    ->warpColor([
+        'danger' => 'margin < 0',
+        'warning' => 'margin < price * quantity * 0.1',
+    ]);
+
+Repeater::make('lines')
+    ->warp()
+    ->warpRowColor(['danger' => 'quantity > stock', 'success' => 'shipped = 1']);
+```
+
+Rules map Filament color names (`danger`, `warning`, `success`, `info`, `primary`, `gray`, or a color registered in your panel) to condition expressions. The first matching rule wins. A cell color takes precedence over its row color. Both methods also accept a closure returning the rules, evaluated once when configured, never per line.
+
+Conditions support the arithmetic, parentheses and functions of `warpFormula()`, followed by comparisons `<`, `<=`, `>`, `>=`, `=`, `!=`, and case-insensitive `and` / `or`. Precedence is arithmetic, then comparisons, then `and`, then `or`; parentheses override it. For example: `(quantity > stock or margin < 0) and shipped = 0`. The outer expression must be a comparison or a logical condition; a field name alone is an error. Comparison operators remain invalid in `warpFormula()`. Names must refer to fields of the same line; misspellings throw an `InvalidArgumentException` while building the table.
+
+A comparison with an empty, missing or nonnumeric operand is false. Toggles and checkboxes compare as `1` and `0`. Numeric strings accept grouping spaces, commas and underscores, like formulas. Text-to-text comparisons are not supported.
+
+Canvas and editable cells use Filament's color variables in light and dark themes. Sorting, filters, sections and multi-level layouts retain each line's colors. `WarpRepeaterEntry` uses the same rules on detail pages, including printed and plain HTML tables, using stored calculated values or calculating missing ones. Conditions can use hidden fields without including those values in the detail payload.
+
+Use colors together with numbers or textual indicators, so people do not need to distinguish colors to understand a line. Colors are omitted when the editable repeater falls back to the native layout or uses `->warp(false)`; invalid color conditions are not evaluated there.
 
 ## Calculated fields
 
@@ -611,8 +643,10 @@ when passed `true`, or only the formats in the array. The default file name is t
 These are Repeater macros; the included PHPStan extension discovers their argument and return types automatically.
 
 Files are read entirely in the browser: CSV and TSV in UTF-8 or Shift_JIS, and the first sheet of an `.xlsx` workbook
-(including Excel date cells). The first row contains column titles. Titles match a TableColumn label or field name,
-ignoring case and surrounding whitespace. Unmatched columns are ignored; a file with no matching columns changes nothing.
+(including Excel date cells). One row contains column titles. Titles match a TableColumn label or field name,
+ignoring case and surrounding whitespace. The title row is the row among the first 20 non-empty rows that matches the most
+columns, so a report title or an export date above it, as many systems write, is skipped. A total row under the lines is
+imported like any other line; delete it before importing, or let validation reject it. Unmatched columns are ignored; a file with no matching columns changes nothing.
 A confirmation lists the matching and unused columns and offers appending or replacing the current lines.
 Replacement is unavailable with `deletable(false)`. Files are limited to 5 MB and 1,000 data lines.
 
@@ -882,6 +916,36 @@ Repeater::make('lines')
 - Password fields are never sorted or filtered. In narrow containers, where Filament stacks each item as a card, the headers are hidden; an order or filter chosen before stays, and "Show all lines in order" is still above the repeater.
 - Both options accept a closure. The native repeater has no equivalent.
 
+## Choosing columns
+
+Let each user choose the columns they need on an edit page:
+
+```php
+Repeater::make('lines')->table([...])->schema([...])->warp()
+    ->warpColumnToggle(hidden: ['notes', 'sku']);
+```
+
+`warpColumnToggle(bool|Closure $condition = true, array $hidden = [], bool $persist = true)` adds a **Columns** button above the table, even without search. Its panel lists every field column by its heading, including hidden header labels, and offers **Show all columns**. The last visible column cannot be unchecked. Unknown names in `hidden` throw `InvalidArgumentException`.
+
+Preferences are stored only in the user's browser (`localStorage`), per page path and repeater state path. Use `persist: false` to return to the initial columns when reopening the page. Blocked storage is harmless. Hidden field values remain in the form and are saved. Navigation, selection, paste, fill and search use the visible columns; export includes all columns. Summaries hide with their columns, and frozen columns count visible columns. A column with a validation error is shown and announced to screen readers, without changing the saved preference.
+
+Works with `warpSections()`. It is unavailable with `warpMultiLevel()` and on detail pages (`WarpRepeaterEntry`), and has no effect when a narrow screen stacks items as cards.
+
+## Resizing columns
+
+Adjust column widths on an edit page without changing the field definitions:
+
+```php
+Repeater::make('lines')->table([...])->schema([...])->warp()
+    ->warpResizableColumns();
+// Forget widths when reopening the page:
+// ->warpResizableColumns(persist: false)
+```
+
+`warpResizableColumns(bool|Closure $condition = true, bool $persist = true)` adds a handle at the right boundary of each field heading. Drag it to choose a width (minimum 48px, no maximum); wide tables scroll horizontally. Double-click a handle to restore the `TableColumn::width()` setting, or automatic sizing when no width is configured. Focus a handle and use Left / Right to change the width by 16px, or Home to reset it. Headers, Canvas and DOM rows, summaries and frozen column positions stay aligned.
+
+Widths are stored only in the user's browser (`localStorage`), per page path and repeater state path, with the same persistence and storage fallback as column visibility. Works with `warpSections()` and `warpColumnToggle()`. It is unavailable with `warpMultiLevel()` and on detail pages, and has no effect on stacked cards.
+
 ## Line numbers
 
 `warpRowNumbers()` adds a column with the number of each line, before the reorder handle:
@@ -954,6 +1018,67 @@ Repeater::make('lines')
 Multi-level rows with `warpTableWidth(1600)->warpFrozenColumns(2)`, scrolled sideways: the product, delivery and gift cells stay in view on both lines.
 
 ![Frozen columns with multi-level rows](https://raw.githubusercontent.com/qalainau-labs/filament-warp-repeater-docs/main/art/frozen-multi-level.png)
+
+## Detail pages (read-only table)
+
+On a view page, Filament's `RepeatableEntry` renders a full entry for every cell, so an order with 1,000 lines takes seconds to open. `WarpRepeaterEntry` shows the same lines as a read-only table drawn on a canvas, with the columns of the repeater you already use on the edit page. You do not define the columns twice.
+
+```php
+use App\Filament\Resources\Orders\Schemas\OrderForm;
+use Filament\Schemas\Schema;
+use Qalainau\FilamentWarpRepeater\Infolists\WarpRepeaterEntry;
+
+public static function infolist(Schema $schema): Schema
+{
+    return $schema->components([
+        TextEntry::make('reference'),
+        WarpRepeaterEntry::make('lines')
+            ->repeater(fn (Schema $schema) => OrderForm::linesRepeater($schema))
+            ->columnSpanFull(),
+    ]);
+}
+```
+
+`OrderForm::linesRepeater()` is the method that returns the `Repeater::make('lines')` of your form. The closure receives the view page's `Schema`, so a method that reads `$schema->getLivewire()` works on both pages. If you already have the repeater object, `WarpRepeaterEntry::fromRepeater($repeater)` takes the name from it.
+
+Measured in the development app (Filament 5.12, an order with 1,000 lines and 8 columns, the median of 5 alternating loads until the lines are visible): **0.9 s** with `WarpRepeaterEntry`, **4.0 s** with `RepeatableEntry::table()`. The page is 59 KB instead of 378 KB. With 300 lines: 0.5 s and 1.2 s.
+
+What the table shows:
+
+- The `table()` columns of the repeater: the same headings, widths and alignment. Numeric fields are aligned to the end.
+- The value as the user sees it on the edit page: select labels (including `relationship()` selects, loaded in one query per column), dates in the picker's display format and timezone, checkboxes and toggles as a check mark, multiple selects and tags as a list, prefixes and suffixes, `warpGrouping()` and `warpFormula()` numbers with thousands separators. A formula field with no stored value is calculated from the line.
+- The order of `orderColumn()`.
+- The `warpSummary()` row. Summaries count all lines, including the ones hidden by a filter, like on the edit page.
+- The same search field, column header buttons and filter panel as `warpSearch()`, `warpSorting()` and `warpFilters()` on the edit page. They are on by default.
+- The repeater's `warpRowNumbers()`, `warpHeight()`, `warpTableWidth()` and `warpFrozenColumns()`.
+
+| Method | Default | Description |
+| --- | --- | --- |
+| `repeater(Repeater \| Closure)` | required | The repeater whose columns to show. The closure can receive `Schema $schema`, `$record` and `$livewire`. |
+| `fromRepeater(Repeater)` | | Static. `make($repeater->getName())->repeater($repeater)`. |
+| `formatColumnStateUsing(string $field, Closure)` | | Changes the text of one column. The closure receives `$state`, `array $item` (the line's values) and `$record` (the line's model, or `null`). Return a string, or an array for a list. HTML is shown as plain text. |
+| `search(bool \| Closure)` | `true` | The search field above the table. |
+| `sorting(bool \| array \| Closure)` | `true` | Sorting from the column headers. An array of field names enables only those columns. |
+| `filters(bool \| array \| Closure)` | `true` | Filtering from the column headers, like `sorting()`. |
+| `stickyHeader(bool \| Closure)` | `true` | Keeps the search field and the header row on screen while the page scrolls. |
+| `rowNumbers(bool \| Closure)` | the repeater's | A first column with the line number. |
+| `height(string \| int \| Closure \| null)` | the repeater's | Scrolls the lines inside the table. Numbers are pixels. |
+| `tableWidth(string \| int \| Closure \| null)` | the repeater's | Minimum width. Wider tables scroll horizontally. |
+| `frozenColumns(int \| Closure)` | the repeater's | Columns that stay in view while scrolling horizontally. |
+| `warp(bool \| Closure)` | `true` | `false` renders a plain HTML table instead of the canvas (see below). |
+
+The repeater does not need `->warp()`: only its columns and fields are used. Nothing on the table sends a request to the server, so there is no action to authorize.
+
+**Printing, email and PDF.** When the page is printed, the canvas is replaced by a real HTML table with every line, in the current sort and filter order, with multi-line notes in full. Outside a Livewire page (an email or a PDF view that renders the infolist), and with `->warp(false)`, the entry renders the same plain table on the server. All values are escaped.
+
+Notes:
+
+- Options, prefixes, visibility and date formats are read once per column, not per line. A closure that depends on other values of the line (`$get('type')`) cannot see them on a view page; the stored value is shown instead. Use `formatColumnStateUsing()` for such columns.
+- `warpSections()` shows the section field as an ordinary column, without section headings or subtotals. `warpMultiLevel()` is shown as one line per item (`warpCell()` is ignored).
+- Long text shows its first line, cut with "…". Printing shows all of it.
+- In narrow containers the table keeps its columns and scrolls horizontally (it does not stack into cards).
+- The browser's find (Cmd/Ctrl+F) does not see the lines on the canvas; use the search field. Screen readers get a hidden HTML table for up to 300 lines; larger tables announce the number of lines only.
+- An empty relationship shows Filament's placeholder (`->placeholder('No lines')`).
 
 ## Supported fields
 
@@ -1076,6 +1201,18 @@ The canvas cannot do everything the DOM can. These are the known differences fro
 4. **Real fields where you work.** The row under the pointer and the focused row are built from the templates as real Filament fields, bound to the item's state, on top of the canvas. Everything you do there is Filament's own code.
 
 ## Troubleshooting
+
+### `php artisan warp:doctor`
+
+If something does not work after installing or updating, run:
+
+```bash
+php artisan warp:doctor
+```
+
+It checks every Warp plugin in your app at once and changes nothing: the installed versions and whether Filament and Livewire meet each plugin's minimum, whether `php artisan filament:assets` was run after the last update, whether all Warp migrations have run, saved rows that a tenant panel cannot see, and the queue (the `sync` driver, failed Warp jobs). It exits with code 1 when it finds an error, so you can also run it after a deploy. Add `--json` for a machine-readable report. `php artisan about` also shows a short "Warp" section (versions and assets).
+
+When you contact support, please paste the output.
 
 **The repeater still looks like the native one.** Check whether the repeater has a `table()` layout and at least one item. Also make sure you ran `php artisan filament:assets` after installing or updating.
 
