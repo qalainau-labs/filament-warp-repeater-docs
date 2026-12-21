@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-21
+
+### Fixed
+
+- On PHP 8.5, summaries on the multi-level grid no longer raise the deprecation “Using null as an array offset” for cells that belong to no column.
+
 ## [1.15.0] - 2026-12-07
 
 ### Added
