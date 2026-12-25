@@ -653,7 +653,7 @@ Replacement is unavailable with `deletable(false)`. Files are limited to 5 MB an
 Import works without `warpSpreadsheet()` and uses the same server action and conversions as pasting: selects accept
 keys or labels, numbers accept currency symbols and separators, dates and toggles use paste conversion. Hidden,
 disabled, read-only and formula fields are skipped; defaults, `afterStateUpdated()` and `maxItems()` still apply.
-Formula-like text stays text and is never evaluated; invalid numeric values are skipped.
+Formula-like text stays text and is never evaluated; a value that is not a number leaves the field as it was and marks it with an error.
 
 Exports include all current lines, including lines hidden by search or filters, in the table's sorted order when sorted.
 Headers use TableColumn labels; selects use labels, toggles use `TRUE` / `FALSE`, dates use `Y-m-d`, and numbers remain
@@ -699,7 +699,7 @@ Tab and Shift+Tab still move between fields, and the arrow keys inside dropdowns
 - Selects accept the option's key or its label (any case). Multiple selects take a comma-separated list. Values that are not an option are skipped, and the old value stays.
 - A searchable `relationship()` select also accepts the exact value of one of its search columns, so with `->searchable(['name', 'sku'])` a column of SKUs copied from a spreadsheet picks the products. The value must belong to exactly one record among the select's search results (the same query, tenant and `modifyQueryUsing()` as the select). Columns of other relationships (`customer.name`) and JSON columns are not compared.
 - Toggles and checkboxes are on for `TRUE`, `1`, `yes`, `y`, `on`, `x` or `✓`, and off for anything else.
-- Numeric text inputs drop thousands separators, currency symbols and units: `$1,250.50` becomes `1250.50`.
+- Numeric text inputs read the number as Warp Input does, with the separators of the app's locale: `$1,250.50`, `1.250,50`, `(300)`, `△99`, `▲1,200`, `−5`, and full-width digits keep their sign and decimals. The field's own `prefix()` and `suffix()` are taken off. Text that is not a number (`12 boxes`, `1e3`) changes nothing and marks the field with an error.
 - Date pickers read any date that PHP can parse, as a time in the field's timezone (the time the user sees, also with `timezone()` or `FilamentTimezone::set()`), and store it the same way the date picker does.
 - Disabled, read-only and hidden fields are skipped.
 - `afterStateUpdated()` runs for every pasted field, so a field that looks up a price or fills other fields works as when it is typed. The repeater's own `afterStateUpdated()` (and its parents') runs once per paste. Pasting 400 lines into a field whose hook runs two queries takes about 2.5 seconds on the server.

@@ -5,7 +5,12 @@ All notable changes to `qalainau/filament-warp-repeater` will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.15.2] - 2026-12-25
+
+### Fixed
+
+- Pasting, importing and bulk editing no longer turn `△99`, `▲1,200`, `(300)` or `−5` into positive numbers, or `1.250,50` into `1.2505`. Numbers are read with the app's locale, the same way Warp Input reads them.
+- Text that is not a number now leaves the field unchanged and marks it with an error. Units and other letters are no longer dropped silently (the field's own `prefix()` and `suffix()` still are), so `12 boxes` is refused.
 
 ## [1.15.1] - 2026-12-21
 
