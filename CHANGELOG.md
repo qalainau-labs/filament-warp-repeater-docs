@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.4] - 2026-12-28
+
+Run `php artisan filament:assets` after this update.
+
+### Fixed
+
+- With Warp Input's `RecordSelect` or Warp Tree's `SelectTree` in the rows, the HTML of the field was sent once for every different record picked, so an order with hundreds of lines made a page of several MB. It is now sent once for all rows.
+- A column with one of these fields and no `width()` could be too narrow for the longer names, and the fields were drawn over the next column. The column is now as wide as its longest names need.
+
 ## [1.15.3] - 2026-12-26
 
 Run `php artisan filament:assets` after this update.
